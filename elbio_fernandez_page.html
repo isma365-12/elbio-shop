@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Colegio Elbio Fernández - Comunidad</title>
+  <style>
+    :root{--red:#c8102e;--blue:#0b4da2;--white:#ffffff}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,var(--white),#f5f7fb);color:#111}
+    header{background:linear-gradient(90deg,var(--red),var(--blue));color:var(--white);padding:18px 20px}
+    header h1{margin:0;font-size:20px}
+    .container{max-width:980px;margin:20px auto;padding:12px}
+
+    /* Login card */
+    .card{background:var(--white);border-radius:12px;box-shadow:0 6px 18px rgba(10,10,20,0.08);padding:18px}
+    .login-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:center}
+    label{display:block;font-weight:600;margin-bottom:6px}
+    input[type=text],input[type=password],textarea{width:100%;padding:10px;border:1px solid #d7dbe8;border-radius:8px}
+    button{background:var(--blue);color:var(--white);border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+    .btn-red{background:var(--red)}
+    .muted{color:#6b7280;font-size:14px}
+
+    /* Posts */
+    .create-post{display:flex;gap:12px;align-items:flex-start}
+    .create-post textarea{height:70px}
+    .posts{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+    .post{border:1px solid #e6e9f2;border-radius:10px;padding:12px;background:#fff}
+    .post .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#333}
+    .post img.prod{max-width:100%;border-radius:8px;margin-top:10px}
+    .comments{margin-top:10px;border-top:1px dashed #eef2ff;padding-top:10px}
+    .comment{display:flex;gap:10px;margin-bottom:8px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(180deg,var(--blue),var(--red));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .comment .c-body{flex:1}
+    .chat-panel{position:fixed;right:18px;bottom:18px;width:320px;background:var(--white);border-radius:12px;box-shadow:0 12px 30px rgba(10,10,20,0.12);overflow:hidden}
+    .chat-header{background:var(--blue);color:var(--white);padding:10px;font-weight:700}
+    .chat-body{max-height:300px;overflow:auto;padding:10px}
+    .chat-input{display:flex;padding:10px;border-top:1px solid #eef2ff}
+    .chat-input input{flex:1;padding:8px;border-radius:8px;border:1px solid #e6e9f2}
+
+    /* small screens */
+    @media(max-width:640px){.chat-panel{display:none}.container{padding:8px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Colegio Elbio Fernández — Comunidad de productos y contacto</h1>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="app">
+      <!-- Login card -->
+      <div id="loginCard" class="card">
+        <h2>Iniciar sesión (con la cuenta de su hijo/a)</h2>
+        <p class="muted">Este ejemplo usa una autenticación simulada en el navegador. Para usar las cuentas reales del colegio se necesita integrar el sistema de autenticación del colegio en el servidor.</p>
+        <div class="login-grid">
+          <div>
+            <label for="childUser">Usuario del hijo/a</label>
+            <input id="childUser" type="text" placeholder="ej: juan123" />
+          </div>
+          <div>
+            <label for="childPass">Contraseña</label>
+            <input id="childPass" type="password" placeholder="contraseña" />
+          </div>
+          <div style="display:flex;gap:8px">
+            <button id="loginBtn">Iniciar sesión</button>
+            <button id="demoBtn" class="btn-red">Entrar como demo</button>
+          </div>
+          <div id="loginMsg" class="muted"></div>
+        </div>
+      </div>
+
+      <!-- Main app (hidden hasta login) -->
+      <div id="mainApp" class="card" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong id="welcomeUser">Bienvenido/a</strong>
+            <div class="muted">Puedes publicar fotos del producto, comentar y hablar con los interesados.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="logoutBtn" class="btn-red">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <!-- Crear post -->
+        <section style="margin-top:12px">
+          <h3>Publicar producto</h3>
+          <div class="create-post">
+            <div style="flex:1">
+              <label>Título</label>
+              <input id="postTitle" type="text" placeholder="Nombre del producto" />
+              <label style="margin-top:8px">Descripción</label>
+              <textarea id="postDesc" placeholder="Descripción y precio"></textarea>
+              <label style="margin-top:8px">Foto (subir)</label>
+              <input id="postImage" type="file" accept="image/*" />
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <button id="publishBtn">Publicar</button>
+                <button id="clearBtn" class="btn-red">Limpiar</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="posts" id="postsList" aria-live="polite">
+          <!-- Posts se cargan aquí -->
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Chat panel (global) -->
+  <div id="chatPanel" class="chat-panel" style="display:none">
+    <div class="chat-header">Chat privado</div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="chat-input">
+      <input id="chatInput" placeholder="Escribe un mensaje..." />
+      <button id="sendChat">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * Simulación de usuarios
+     * En producción, la autenticación debe manejarse desde el servidor y
+     * conectarse al sistema del colegio. Aquí hay ejemplos de cuentas demo.
+     ***********************/
+    const demoStudents = [
+      {username:'juan123', password:'abc123', name:'Juan Pérez'},
+      {username:'maria23', password:'maria', name:'María López'}
+    ];
+
+    // ---------- Helpers ----------
+    const $ = id => document.getElementById(id);
+
+    function showLoginMsg(msg, error=false){
+      const el = $('loginMsg'); el.textContent = msg; el.style.color = error ? '#b91c1c' : '#374151';
+    }
+
+    // ---------- Auth ----------
+    function attemptLogin(user, pass){
+      const found = demoStudents.find(s => s.username===user && s.password===pass);
+      if(found){
+        sessionStorage.setItem('currentUser', JSON.stringify(found));
+        return found;
+      }
+      return null;
+    }
+
+    function requireLogin(){
+      const cu = sessionStorage.getItem('currentUser');
+      if(!cu) return null; else return JSON.parse(cu);
+    }
+
+    // ---------- Posts storage ----------
+    function loadPosts(){
+      const raw = localStorage.getItem('ef_posts');
+      return raw ? JSON.parse(raw) : [];
+    }
+    function savePosts(posts){ localStorage.setItem('ef_posts', JSON.stringify(posts)); }
+
+    // ---------- Render ----------
+    function renderPosts(){
+      const posts = loadPosts();
+      const container = $('postsList'); container.innerHTML='';
+      if(posts.length===0){ container.innerHTML='<div class="muted">No hay publicaciones todavía.</div>'; return; }
+
+      posts.slice().reverse().forEach(post => {
+        const div = document.createElement('div'); div.className='post';
+        div.innerHTML = `
+          <div class="meta"><div><strong>${escapeHtml(post.title)}</strong> · <span class="muted">por ${escapeHtml(post.authorName)}</span></div><div class="muted">${new Date(post.created).toLocaleString()}</div></div>
+          <div style="margin-top:8px">${escapeHtml(post.desc)}</div>
+          ${post.image?`<img class=\"prod\" src=\"${post.image}\" alt=\"foto producto\"/>`:''}
+          <div class="comments">
+            <div id="c_${post.id}"></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+              <input id="input_${post.id}" placeholder="Escribe un mensaje público sobre este producto" style="flex:1;padding:8px;border-radius:8px;border:1px solid #e6e9f2" />
+              <button data-postid="${post.id}" class="btnComment">Enviar</button>
+              <button data-postid="${post.id}" class="btnChat">Chatear</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+
+        // render comments
+        const commentsContainer = document.getElementById('c_'+post.id);
+        commentsContainer.innerHTML = '';
+        (post.comments||[]).forEach(c => {
+          const com = document.createElement('div'); com.className='comment';
+          com.innerHTML = `<div class="avatar">${escapeHtml(c.authorInitial)}</div><div class="c-body"><div style="font-weight:700">${escapeHtml(c.authorName)}</div><div class="muted">${new Date(c.when).toLocaleString()}</div><div style="margin-top:6px">${escapeHtml(c.text)}</div></div>`;
+          commentsContainer.appendChild(com);
+        });
+      });
+
+      // attach handlers
+      document.querySelectorAll('.btnComment').forEach(b=> b.addEventListener('click', e=>{
+        const pid = e.currentTarget.dataset.postid; const input = document.getElementById('input_'+pid);
+        const text = input.value.trim(); if(!text) return; addComment(pid,text); input.value='';
+      }));
+
+      document.querySelectorAll('.btnChat').forEach(b=> b.addEventListener('click', e=>{
+        const pid = e.currentTarget.dataset.postid; const posts = loadPosts(); const p = posts.find(x=>x.id===pid);
+        if(p){ openChatWith(p.authorName); }
+      }));
+    }
+
+    function addComment(postId, text){
+      const user = requireLogin(); if(!user) return alert('Debe iniciar sesión');
+      const posts = loadPosts(); const p = posts.find(x=>x.id===postId);
+      if(!p) return;
+      p.comments = p.comments || [];
+      p.comments.push({authorName:user.name, authorInitial: user.name.split(' ').map(s=>s[0]).slice(0,2).join(''), text, when: Date.now()});
+      savePosts(posts); renderPosts();
+    }
+
+    // ---------- Publish ----------
+    function publishPost(title, desc, imageData){
+      const user = requireLogin(); if(!user) return alert('Debe iniciar sesión');
+      const posts = loadPosts();
+      const id = 'p_'+Math.random().toString(36).slice(2,9);
+      posts.push({id, title, desc, image:imageData, authorName:user.name, created:Date.now(), comments:[]});
+      savePosts(posts); renderPosts();
+      return id;
+    }
+
+    // ---------- Chat ----------
+    function openChatWith(name){
+      $('chatPanel').style.display='block'; $('chatBody').innerHTML='';
+      // load simple message history from localStorage per "chat_with_{name}"
+      const hist = JSON.parse(localStorage.getItem('ef_chat_'+name) || '[]');
+      hist.forEach(m=> appendChatMessage(m.from, m.text, m.when));
+      $('chatBody').scrollTop = $('chatBody').scrollHeight;
+      // set a dataset so send uses it
+      $('sendChat').dataset.with = name;
+    }
+    function appendChatMessage(from, text, when){
+      const p = document.createElement('div'); p.style.marginBottom='8px';
+      p.innerHTML = `<div style="font-weight:700">${escapeHtml(from)} <span class=\"muted\" style=\"font-weight:400;margin-left:8px;font-size:12px\">${new Date(when).toLocaleTimeString()}</span></div><div>${escapeHtml(text)}</div>`;
+      $('chatBody').appendChild(p);
+    }
+
+    function sendChat(){
+      const withName = $('sendChat').dataset.with; if(!withName) return alert('Abrir chat con alguien primero');
+      const txt = $('chatInput').value.trim(); if(!txt) return; const user = requireLogin();
+      const histKey = 'ef_chat_'+withName; const hist = JSON.parse(localStorage.getItem(histKey)||'[]');
+      hist.push({from: user.name, text: txt, when: Date.now()}); localStorage.setItem(histKey, JSON.stringify(hist)); appendChatMessage(user.name, txt, Date.now()); $('chatInput').value=''; $('chatBody').scrollTop = $('chatBody').scrollHeight;
+    }
+
+    // ---------- Utilities ----------
+    function escapeHtml(str){ if(!str) return ''; return String(str).replace(/[&<>\"]/g, s=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s])); }
+
+    // ---------- Events ----------
+    window.addEventListener('load', ()=>{
+      const user = requireLogin(); if(user){ enterApp(user); } else { $('loginCard').style.display='block'; }
+
+      $('loginBtn').addEventListener('click', ()=>{
+        const u = $('childUser').value.trim(); const p = $('childPass').value;
+        if(!u||!p){ showLoginMsg('Completa usuario y contraseña', true); return; }
+        const found = attemptLogin(u,p);
+        if(found){ showLoginMsg('¡Bienvenido!'); enterApp(found); } else { showLoginMsg('Usuario o contraseña incorrectos', true); }
+      });
+
+      $('demoBtn').addEventListener('click', ()=>{
+        // login as first demo
+        const found = demoStudents[0]; sessionStorage.setItem('currentUser', JSON.stringify(found)); enterApp(found);
+      });
+
+      $('logoutBtn').addEventListener('click', ()=>{
+        sessionStorage.removeItem('currentUser'); location.reload();
+      });
+
+      $('publishBtn').addEventListener('click', ()=>{
+        const title = $('postTitle').value.trim(); const desc = $('postDesc').value.trim();
+        if(!title||!desc){ alert('Pon título y descripción'); return; }
+        const input = $('postImage');
+        if(input.files && input.files[0]){
+          const fr = new FileReader(); fr.onload = e=>{ publishPost(title,desc,e.target.result); $('postTitle').value=''; $('postDesc').value=''; input.value=''; };
+          fr.readAsDataURL(input.files[0]);
+        } else {
+          publishPost(title,desc,null); $('postTitle').value=''; $('postDesc').value='';
+        }
+      });
+
+      $('clearBtn').addEventListener('click', ()=>{ $('postTitle').value=''; $('postDesc').value=''; $('postImage').value=''; });
+
+      $('sendChat').addEventListener('click', sendChat);
+
+      // allow Enter to send chat
+      $('chatInput').addEventListener('keypress', e=>{ if(e.key==='Enter'){ e.preventDefault(); sendChat(); } });
+
+      renderPosts();
+    });
+
+    function enterApp(user){
+      $('loginCard').style.display='none'; $('mainApp').style.display='block'; $('chatPanel').style.display='none';
+      $('welcomeUser').textContent = `Bienvenido/a, ${user.name}`;
+      renderPosts();
+    }
+
+  </script>
+</body>
+</html>
